@@ -1024,7 +1024,7 @@ function applyFeatureVisibility(){
     ["pin_rooms",/pin room/i],["create_rooms",/create (a )?room/i],
     ["publish_news",/publish( brand)? news|create update/i],
     ["friend_requests|manage_friends",/^friends?( & requests| requests)?$/i],
-    ["block_users",/blocked users/i],["suggestions_submit|suggestions_review",/^suggestions$/i],
+    ["block_users",/blocked users/i],
     ["games_access",/^games$/i],["leaderboard_access",/leaderboards?/i],
     ["view_rules",/^rules$/i],["saved_messages",/saved messages/i],["advanced_search",/advanced search/i]
   ];
@@ -1043,8 +1043,7 @@ function applyFeatureVisibility(){
   featureNodes.forEach(el=>{
     const keys=String(el.dataset.mcFeature||"").split(",").map(key=>key.trim()).filter(Boolean);
     if(!keys.length)return;
-    // Commas mean every listed capability is required; "|" means any one
-    // capability in that group is sufficient (e.g. a Suggestions entry).
+    // Commas mean every listed capability is required; "|" means any one capability in that group is sufficient.
     const allowed=keys.every(group=>group.split("|").map(key=>key.trim()).filter(Boolean).some(canFeature));
     el.classList.toggle("hidden",!allowed);
     el.setAttribute("aria-hidden",String(!allowed));
@@ -2793,8 +2792,6 @@ async function renderView() {
       return loadNews();
     case "brandNews":
       return loadBrandNews();
-    case "suggestions":
-      return loadSuggestions();
     case "malFeed":
       return window.MalFeed?.open();
 
@@ -3285,270 +3282,6 @@ function openCustomisedText(){
   }catch(error){console.error("Customised Text save failed:",error);toast(error.message||"Could not save message text style.");}
   finally{if(button.isConnected){button.disabled=false;button.textContent="Save changes";}}
  });
-}
-async function loadSuggestions(){
-  const list=mcGetById('suggestionsList'),form=mcGetById('suggestionForm');
-  if(!list||!form)return;
-  const canReview=canFeature('suggestions_review'),canSubmit=canFeature('suggestions_submit'),canSetStatus=canFeature('suggestions_set_status');
-  try{
-    const data=await api('/api/suggestions');
-    const items=data.suggestions||[];
-    list.innerHTML=items.length?items.map(s=>{
-      const status=String(s.status||'Pending');
-      const statusClass=status==='Rejected'?'suggestion-status-rejected':status==='Feature added'?'suggestion-status-added':status==='Approved'?'suggestion-status-approved':'suggestion-status-pending';
-      return '<article class="card suggestion-card"><div class="news-card-top"><div><h3>'+esc(s.category||'Suggestion')+'</h3><div class="muted">'+(canReview?'@'+esc(s.username||'Unknown')+' · ':'')+esc(fmt(s.created_at||s.createdAt))+'</div></div><span class="pill '+statusClass+'">'+esc(status)+'</span></div><p class="suggestion-description">'+esc(s.description||'')+'</p>'+(s.review_note?'<p class="muted">Developer note: '+esc(s.review_note)+'</p>':'')+(canSetStatus?'<div class="toolbar suggestion-actions"><button type="button" data-suggestion-status="Rejected" data-suggestion-id="'+esc(s.id)+'">Reject · 0 points</button><button type="button" data-suggestion-status="Feature added" data-suggestion-id="'+esc(s.id)+'">Feature added · +5 points</button><button type="button" data-suggestion-status="Approved" data-suggestion-id="'+esc(s.id)+'">Approve · +10 points</button></div>':'')+((canReview||String(s.user_id)===String(state.user?.id))?'<div class="toolbar suggestion-actions"><button type="button" class="mini danger" data-suggestion-delete="'+esc(s.id)+'">Delete suggestion</button></div>':'')+'</article>';
-    }).join(''):'<div class="card"><p class="muted">'+(canReview?'No suggestions have been submitted yet.':'You have not submitted any suggestions yet.')+'</p></div>';
-    form.classList.toggle('hidden',!canSubmit);
-    form.onsubmit=async e=>{
-      e.preventDefault();
-      const category=mcGetById('suggestionCategory')?.value||'',description=(mcGetById('suggestionDescription')?.value||'').trim();
-      if(!description){toast('Please describe your suggestion.');return;}
-      const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
-      try{await api('/api/suggestions',{method:'POST',body:JSON.stringify({category,description})});mcGetById('suggestionDescription').value='';toast('Suggestion submitted to the Developer.');await loadSuggestions();}
-      catch(err){toast(err.message||'Could not submit suggestion.');}
-      finally{if(button)button.disabled=false;}
-    };
-    list.querySelectorAll('[data-suggestion-delete]').forEach(button=>button.onclick=async()=>{if(!confirm('Delete this suggestion permanently?'))return;button.disabled=true;try{await api('/api/suggestions/'+encodeURIComponent(button.dataset.suggestionDelete),{method:'DELETE'});toast('Suggestion deleted.');await loadSuggestions();}catch(err){toast(err.message||'Could not delete suggestion.');button.disabled=false;}});
-    list.querySelectorAll('[data-suggestion-status]').forEach(button=>button.onclick=async()=>{
-      button.disabled=true;
-      try{await api('/api/suggestions/'+encodeURIComponent(button.dataset.suggestionId),{method:'PATCH',body:JSON.stringify({status:button.dataset.suggestionStatus})});toast(canFeature('suggestions_notify_submitter')?'Suggestion status updated and user notified.':'Suggestion status updated.');await loadSuggestions();}
-      catch(err){toast(err.message||'Could not update suggestion.');}
-      finally{button.disabled=false;}
-    });
-  }catch(e){list.innerHTML='<div class="card"><p class="error">'+esc(e.message||'Could not load suggestions.')+'</p></div>';}
-}
-
-
-
-async function loadNameStickerShop(rootId="nameStickerShop",staffTarget=null){
-  const root=mcGetById(rootId);if(!root)return;
-  if(!document.getElementById("mc-name-sticker-shop-style")){const style=document.createElement("style");style.id="mc-name-sticker-shop-style";style.textContent=".mc-compact-action-layer:has(#mcNameStickerShop){width:min(560px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:74dvh;overflow:hidden;overscroll-behavior:contain;padding:0 2px 5px;box-sizing:border-box;align-items:stretch;touch-action:pan-y}.mc-compact-action-layer:has(#mcNameStickerShop) .mc-compact-action-card{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.mc-compact-action-layer:has(#mcNameStickerShop) #mcNameStickerShop{width:100%;min-width:0;box-sizing:border-box}.mc-compact-action-layer:has(#mcNameStickerShop) .mc-compact-action-card{padding:8px!important;border:1px solid var(--border-strong,rgba(177,194,218,.42));border-radius:12px;background:var(--panel-bg,var(--card-bg,rgba(13,20,31,.985)));box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.055)}.mc-compact-action-layer:has(#mcNameStickerShop) .mc-compact-action-close{top:6px;right:6px;width:22px;height:22px}.mc-compact-action-layer:has(#mcNameStickerShop) #mcNameStickerShop{gap:6px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-shop-heading{padding-right:25px;font-size:12px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-tabs button{padding:5px 1px;font-size:9px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-preview{padding:6px 6px 3px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-preview-name{font-size:16px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-preview-name img{width:25px;height:25px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-card{min-height:54px;padding:4px 2px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-card img{width:24px;height:24px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-grid{gap:4px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-preview-action{display:block!important;width:100%!important;min-width:0;min-height:38px;box-sizing:border-box;padding:8px 12px;border:1px solid var(--accent-border,var(--border-strong,rgba(177,194,218,.55)))!important;border-radius:7px!important;background:var(--accent,var(--accent-2,#8d713b))!important;color:#fff!important;font-size:12px;font-weight:850;letter-spacing:.04em;text-align:center;box-shadow:0 2px 7px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.16)}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-preview-action:disabled{opacity:1!important;filter:saturate(.85);cursor:default}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:5px;width:100%;max-height:247px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--accent,var(--accent-2,#9b8453)) transparent;padding:2px 3px 4px;box-sizing:border-box}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-card{min-height:48px}.mc-compact-action-layer:has(#mcNameStickerShop) .name-sticker-card img{width:22px;height:22px}.name-sticker-shop{display:flex;flex-direction:column;gap:10px;min-width:0}.name-sticker-shop-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.name-sticker-shop-heading span{font-size:12px;font-weight:750;color:var(--accent-2,var(--accent,#e1c16e))}.name-sticker-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--border,rgba(160,190,225,.2));border-radius:10px;background:rgba(255,255,255,.035)}.name-sticker-tabs button{min-width:0;padding:7px 2px;border:0;border-radius:7px;background:transparent;color:var(--muted,#aab6c7);font-size:10px;font-weight:700;white-space:nowrap}.name-sticker-tabs button.active{background:var(--accent,var(--accent-2,#8d713b));color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.16)}.name-sticker-preview{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 8px 4px;border:1px solid var(--border,rgba(160,190,225,.18));border-radius:11px;background:rgba(255,255,255,.035)}.name-sticker-preview-name{display:flex;align-items:center;justify-content:center;gap:5px;font-size:19px;font-weight:800}.name-sticker-preview-name img{width:30px;height:30px;object-fit:contain}.name-sticker-preview-handle{font-size:10px;color:var(--muted,#aab6c7)}.name-sticker-preview-action{width:100%;min-height:33px;padding:7px 12px;border:1px solid var(--accent-border,var(--border,rgba(160,190,225,.25)));border-radius:9px;background:var(--accent,var(--accent-2,#8d713b));color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em}.name-sticker-preview-action:disabled{opacity:.78;cursor:default}.name-sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.name-sticker-card{display:flex;min-width:0;min-height:66px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 3px;border:1px solid var(--border,rgba(160,190,225,.16));border-radius:9px;background:rgba(255,255,255,.035);color:inherit}.name-sticker-card.selected{border-color:var(--accent,var(--accent-2,#8d713b));background:var(--accent-soft,rgba(180,150,85,.12));box-shadow:inset 0 0 0 1px var(--accent,var(--accent-2,#8d713b))}.name-sticker-card img{width:28px;height:28px;object-fit:contain}.name-sticker-card span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:650}.name-sticker-more{width:100%;min-height:30px;padding:5px 8px;font-size:11px}";document.head.appendChild(style);}
-  let data;try{data=await (staffTarget?api("/api/staff/user/"+encodeURIComponent(staffTarget.id??staffTarget.userId??staffTarget._id)+"/name-stickers"):api("/api/name-stickers"));}catch(e){root.innerHTML="<div class=\"name-sticker-shop-error\">Sticker shop unavailable.</div>";return;}
-  const catalog=data.catalog||[],owned=new Set(data.owned||[]);let equipped=data.equipped||"";const user=staffTarget||state.user||{};
-  let selected=equipped||catalog[0]?.id||"",tab="all";
-  const labels={"1f600":"Grin","1f602":"Laugh","1f60d":"Heart Eyes","1f618":"Kiss","1f44d":"Thumbs Up","1f64f":"Pray","1f389":"Party","1f525":"Fire","1f496":"Sparkling Heart","1f680":"Rocket","1f431":"Cat","1f415":"Dog","1f984":"Unicorn","1f47b":"Ghost","1f480":"Skull","1f923":"Rolling Laugh","1f62d":"Crying","1f621":"Angry","1f914":"Thinking","1f929":"Star Eyes","1f970":"Smiling Heart","1f979":"Pleading","1f61c":"Tongue","1f92a":"Zany","1f643":"Upside Down","1f62e":"Surprised","1f631":"Scream","1f633":"Blushing","1f622":"Sad","1f62b":"Tired","1f634":"Sleepy","1f60e":"Cool","1f60f":"Smirk","1f917":"Hug","1f92b":"Shush","1f92c":"Cursing","1f92d":"Peek","1f440":"Eyes","1f44f":"Clap","1f4aa":"Strong","1f3c6":"Trophy","1f38a":"Confetti","1f381":"Gift","1f47e":"Alien","1f916":"Robot","1f47d":"UFO","1f43b":"Bear","1f43c":"Panda","1f98a":"Fox","1f436":"Dog Face","1f437":"Pig","1f438":"Frog","1f435":"Monkey","1f412":"Monkey","1f427":"Penguin","1f426":"Bird","1f414":"Chicken","1f989":"Owl","1f98b":"Butterfly","1f40d":"Snake","1f422":"Turtle","1f419":"Octopus","1f41a":"Shell","1f420":"Fish","1f433":"Whale","1f42c":"Dolphin","1f988":"Shark","1f99a":"Peacock","1f9a9":"Flamingo","1f98c":"Deer","1f99d":"Orangutan","1f43e":"Paw","1f33a":"Flower","1f338":"Cherry Blossom","1f339":"Rose","1f340":"Clover","1f344":"Mushroom","1f34a":"Orange","1f353":"Strawberry","1f355":"Pizza","1f354":"Burger","1f36d":"Lollipop","1f369":"Donut","1f370":"Cake","1f382":"Birthday Cake","1f37c":"Baby Bottle","1f95c":"Peanuts","1f9cb":"Bubble Tea","1f4a5":"Boom","1f4ab":"Dizzy","1f4a8":"Dash","1f31f":"Star","1f308":"Rainbow","1f30a":"Wave","1f319":"Moon","1f4a1":"Light Bulb","1f3b5":"Music","1f3b6":"Notes","1f3b8":"Guitar","1f3ae":"Game","1f3af":"Target","1f6a8":"Siren","1f48c":"Love Letter","1f48b":"Kiss","1f49d":"Heart","1f49e":"Heart","1f49f":"Heart","1f4af":"100","1f4ac":"Speech","1f4ad":"Thought"};
-  const name=id=>labels[id]||("Sticker "+(catalog.findIndex(x=>x.id===id)+1));
-  const url=id=>"https://fonts.gstatic.com/s/e/notoemoji/latest/"+id+"/512.webp";
-  const renderPreview=()=>{return '<div class="name-sticker-preview"><div class="name-sticker-preview-name">'+esc(user.displayName||user.username||"Maleficent")+' <img src="'+url(selected)+'" alt="" loading="lazy" decoding="async" width="36" height="36"></div><div class="name-sticker-preview-handle">@'+esc(user.username||"username")+'</div></div>';};
-  const renderCards=()=>{const full=tab==="owned"?catalog.filter(x=>owned.has(x.id)):tab==="equipped"?catalog.filter(x=>x.id===equipped):tab==="featured"?catalog.slice(0,24):catalog;const items=full;return items.map(item=>'<button type="button" class="name-sticker-card '+(selected===item.id?"selected":"")+'" data-name-sticker-select="'+item.id+'"><img src="'+url(item.id)+'" alt="" loading="lazy" decoding="async" width="32" height="32"><span>'+esc(name(item.id))+'</span></button>').join("")||'<div class="name-sticker-empty">No stickers here yet.</div>';};
-  const draw=()=>{root.innerHTML='<div class="name-sticker-shop-heading"><strong>✨ Animated Name Stickers</strong><span>'+(staffTarget?("🎀 "+owned.size+" owned"):"💎 "+Number(state.user?.diamonds||data.diamonds||0).toLocaleString())+'</span></div><div class="name-sticker-tabs" role="tablist">'+["all","owned","equipped"].map(t=>'<button type="button" role="tab" aria-selected="'+(tab===t)+'" data-name-sticker-tab="'+t+'" class="'+(tab===t?"active":"")+'">'+({all:"All",owned:"Owned",equipped:"Equipped"}[t])+'</button>').join("")+'</div>'+renderPreview()+'<div class="name-sticker-action-slot"><button type="button" class="name-sticker-preview-action">'+(staffTarget?(equipped===selected?"REMOVE":"APPLY"):(equipped===selected?"UNEQUIP":owned.has(selected)?"EQUIP":"BUY"))+'</button></div><div class="name-sticker-grid">'+renderCards()+'</div>';
-    root.querySelectorAll("[data-name-sticker-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.nameStickerTab;draw();});
-    root.querySelectorAll("[data-name-sticker-select]").forEach(b=>b.onclick=()=>{selected=b.dataset.nameStickerSelect;draw();});
-    const action=root.querySelector(".name-sticker-preview-action");if(action)action.onclick=async()=>{if(action.disabled)return;action.disabled=true;try{if(staffTarget){const stickerId=equipped===selected?null:selected;const result=await api("/api/staff/user/"+encodeURIComponent(staffTarget.id??staffTarget.userId??staffTarget._id)+"/name-stickers",{method:"POST",body:JSON.stringify({stickerId})});if(!result||result.ok!==true)throw new Error("Server did not confirm the sticker change.");equipped=result.equipped||"";staffTarget.nameSticker=equipped;staffTarget.equippedNameSticker=equipped;staffTarget.equipped_name_sticker=equipped;toast(equipped?"Sticker changed for @"+(staffTarget.username||"user")+".":"Sticker removed from @"+(staffTarget.username||"user")+".");closeModal();await renderOnline(onlinePanelTab);if(state.view==="profile")await loadProfile(state.user);return;}if(owned.has(selected)){if(equipped===selected){const result=await api("/api/name-stickers/equip",{method:"POST",body:JSON.stringify({stickerId:null})});if(result?.equipped)throw new Error("Server did not confirm the sticker was removed. Please retry.");equipped="";state.user.nameSticker="";state.user.equippedNameSticker="";state.user.equipped_name_sticker="";toast("Sticker removed.");}else{const result=await api("/api/name-stickers/equip",{method:"POST",body:JSON.stringify({stickerId:selected})});if(result.equipped!==selected)throw new Error("Server did not confirm the equipped sticker. Please retry.");equipped=selected;state.user.nameSticker=equipped;state.user.equippedNameSticker=equipped;toast("Sticker equipped!");}}else{const result=await api("/api/name-stickers/buy",{method:"POST",body:JSON.stringify({stickerId:selected})});owned.add(selected);state.user.diamonds=Number(result.diamonds);toast("Sticker purchased!");}draw();updateNav();}catch(e){toast(e.message);}finally{action.disabled=false;}};
-  };draw();
-}async function openStaffNameStickerManager(targetUser){
-  const targetId=targetUser?.id??targetUser?.userId??targetUser?._id;
-   if(!targetUser||!targetId||!canFeature("manage_name_stickers")||!canAccessStaffTarget(targetUser)){toast("No permission to manage this sticker.");return;}
-  const profileOpen=!!(mcGetById("modal")&&!mcGetById("modal").classList.contains("hidden")&&mcGetById("modal").classList.contains("profile-open"));showCompactActionPanel('<section id="mcNameStickerShop" class="name-sticker-shop panel"></section>',profileOpen);
-  loadNameStickerShop("mcNameStickerShop",targetUser);
-}
-
-
-
-function openUsernameStudio(targetUser=null){
- const self=!targetUser,target=self?(state.user||{}):targetUser,st=target?.settings||{};
- let color=st.usernameColor||target?.profileColor||"#b56cff",effect=st.usernameColorEffect||"none",strength=Number(st.usernameColorIntensity||65),speed=Number(st.usernameColorSpeed||50),selected=st.usernameDecorationEffect||"";
- const colors=["#ff69b4","#b56cff","#55dcff","#b8f2ff","#ffd166","#55e6a5","#ff5c70","#65a9ff","#ff9d4d","#ffffff","#d2b4ff","#ff3cac"];
- const effects={none:"◯ None",glow:"✨ Soft Glow",pulse:"💓 Pulse",rainbow:"🌈 Rainbow",shimmer:"💫 Shimmer",sparkle:"✧ Sparkle",stardust:"🌌 Stardust",electric:"⚡ Electric",fire:"🔥 Flame Aura",frost:"❄ Frost Aura",heartbeat:"💗 Heartbeat",orbit:"🪐 Orbit Glow",glitch:"👾 Glitch",aurora:"🌈 Aurora Flow",gold:"👑 Golden Shine",shadow:"🌑 Shadow Aura"};
- const profileOpen=!!(mcGetById("modal")&&!mcGetById("modal").classList.contains("hidden")&&mcGetById("modal").classList.contains("profile-open"));
- if(!document.getElementById("mc-username-studio-style")){
-  const style=document.createElement("style");style.id="mc-username-studio-style";
-  style.textContent=[
-   "#mcCompactActionPanel.mc-username-studio-layer{width:min(560px,calc(100vw - 24px));max-height:min(76dvh,620px);overflow:hidden;pointer-events:none}",
-   "#mcCompactActionPanel.mc-username-studio-layer .mc-compact-action-card{display:flex;flex-direction:column;gap:9px;max-height:min(76dvh,620px);overflow:hidden;padding:12px}",
-   ".mc-username-studio{display:flex;flex-direction:column;gap:9px;min-height:0;overflow:hidden}",
-   ".mc-username-studio h2{margin:0!important;font-size:15px!important;padding-right:26px}",
-   ".mc-username-studio .mc-studio-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;background:var(--surface-2,rgba(255,255,255,.045))}",
-   ".mc-username-studio .mc-studio-preview small{font-size:9px;letter-spacing:.08em;color:var(--muted,#9aa8ba)}",
-   ".mc-username-studio .mc-studio-preview strong{font-size:20px;line-height:1.2;font-weight:850}",
-   ".mc-username-studio .mc-studio-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}",
-   ".mc-username-studio .mc-studio-tabs button{min-width:0;min-height:34px;padding:6px 4px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:9px;background:rgba(255,255,255,.035);color:inherit;font-size:11px;font-weight:750;cursor:pointer}",
-   ".mc-username-studio .mc-studio-tabs button.active{background:var(--accent-soft,rgba(120,160,220,.18));border-color:var(--accent,var(--primary,#8ba9d8))}",
-   ".mc-username-studio .mc-studio-tab-panel{min-height:0;max-height:210px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:1px 2px 4px}",
-   ".mc-username-studio .mc-studio-tab-panel h3{font-size:11px;margin:2px 0 8px;font-weight:750}",
-   ".mc-username-studio .mc-color-palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:5px 2px}",
-   ".mc-username-studio .mc-color-dot{display:grid;place-items:center;width:100%;aspect-ratio:1;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:50%;background:transparent;padding:4px;cursor:pointer}",
-   ".mc-username-studio .mc-color-dot.active{outline:2px solid var(--accent,#8ba9d8);outline-offset:2px}",
-   ".mc-username-studio .mc-color-swatch{display:block;width:100%;height:100%;border-radius:50%}",
-   ".mc-username-studio .mc-custom-color{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:7px 0 0!important;font-size:11px!important}",
-   ".mc-username-studio .mc-custom-color input{width:42px!important;min-width:42px;height:30px;min-height:30px!important;margin:0!important;padding:2px!important}",
-   ".mc-username-studio .mc-color-effects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}",
-   ".mc-username-studio .mc-color-effect{min-width:0;min-height:31px;padding:5px 4px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:8px;background:rgba(255,255,255,.035);color:inherit;font-size:10px;line-height:1.2;cursor:pointer;overflow-wrap:anywhere}",
-   ".mc-username-studio .mc-color-effect.active{border-color:var(--accent,var(--primary,#8ba9d8));background:var(--accent-soft,rgba(120,160,220,.18))}",
-   ".mc-username-studio .mc-studio-style-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}",
-   ".mc-username-studio .mc-studio-style{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:8px;background:rgba(255,255,255,.035);text-align:center}",
-   ".mc-username-studio .mc-studio-style.selected{border-color:var(--accent,var(--primary,#8ba9d8));background:var(--accent-soft,rgba(120,160,220,.18))}",
-   ".mc-username-studio .mc-studio-style-preview{width:100%;min-height:27px;display:grid;place-items:center;border-radius:5px;font-size:12px;font-weight:800;overflow:hidden}",
-   ".mc-username-studio .mc-studio-style b{font-size:10px;line-height:1.2}",
-   ".mc-username-studio .mc-studio-style .mc-studio-select{min-height:24px;padding:3px 7px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:6px;background:rgba(255,255,255,.06);color:inherit;font-size:9px;line-height:1.1}",
-   ".mc-username-studio .mc-studio-footer{display:flex;justify-content:flex-end;padding-top:2px;border-top:1px solid var(--border,rgba(255,255,255,.1))}",
-   ".mc-username-studio .mc-studio-footer button{min-height:34px;padding:7px 16px;border-radius:9px;font-size:11px}",
-   "@media(max-width:600px){#mcCompactActionPanel.mc-username-studio-layer{width:calc(100vw - 20px);max-height:calc(76dvh)}#mcCompactActionPanel.mc-username-studio-layer .mc-compact-action-card{max-height:76dvh}.mc-username-studio .mc-studio-tab-panel{max-height:190px}}"
-  ].join("");
-  document.head.appendChild(style);
- }
- const layer=showCompactActionPanel('<section class="mc-username-studio"><h2>✨ Username Studio'+(!self?' · @'+esc(target.username||'member'):'')+'</h2><div class="mc-studio-preview"><small>LIVE PREVIEW</small><strong id="mcStudioSample">'+esc(target?.displayName||target?.username||"Your name")+'</strong></div><div class="mc-studio-tabs" role="tablist"><button class="active" data-tab="colors" role="tab" aria-selected="true">🎨 Color</button><button data-tab="effects" role="tab" aria-selected="false">✨ Effects</button><button data-tab="decorations" role="tab" aria-selected="false">🪽 Decorations</button></div><div class="mc-studio-tab-panel" id="mcStudioTabPanel"></div><footer class="mc-studio-footer"><button type="button" class="primary" id="mcStudioSave">Save Style</button></footer></section>',profileOpen);
- layer.classList.add("mc-username-studio-layer");
- const panel=mcGetById("mcStudioTabPanel");
- const sampleName=esc(target?.displayName||target?.username||"Your name");
- const effectButtons=Object.entries(effects).map(([id,label])=>'<button type="button" class="mc-color-effect'+(effect===id?' active':'')+'" data-effect="'+id+'">'+label+'</button>').join("");
- const colorButtons=colors.map(c=>'<button type="button" class="mc-color-dot'+(color===c?' active':'')+'" data-color="'+c+'" aria-label="'+c+'" title="'+c+'" aria-pressed="'+(color===c)+'"><span class="mc-color-swatch" style="background-color:'+c+' !important"></span></button>').join("");
- const styles=MC_USERNAME_EFFECTS.map(x=>'<article class="mc-studio-style'+(selected===x.id?' selected':'')+'" data-style="'+x.id+'"><div class="mc-studio-style-preview" style="color:'+x.color+';background:'+x.bg+'">'+esc(x.preview)+'</div><b>'+esc(x.name)+'</b><button type="button" class="mc-studio-select">'+(selected===x.id?'✓ Selected':'Select')+'</button></article>').join("");
- function preview(){
-  const sample=layer.querySelector("#mcStudioSample");if(!sample)return;
-  sample.classList.add("mc-name-color-target","mc-username-effect-target");
-  sample.dataset.username="__mc_username_preview__";sample.dataset.userId="__mc_username_preview__";
-  sample.dataset.nameColor=color;sample.dataset.mcEffect=selected;sample.dataset.decorationEffect=selected;
-  sample.dataset.nameAnimation=effect;sample.dataset.colorEffect=effect;
-  sample.style.setProperty("--mc-color",color);sample.style.setProperty("--mc-strength",strength/100);sample.style.setProperty("--mc-speed",speed/100);
-  sample.style.setProperty("color",color);sample.style.removeProperty("background-image");sample.style.removeProperty("background-clip");sample.style.removeProperty("-webkit-background-clip");
-  if(effect==="rainbow"||effect==="shimmer"||effect==="gold")sample.style.removeProperty("color");
- }
- function showTab(tab){
-  layer.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));});
-  if(tab==="colors"){
-   panel.innerHTML='<h3>Choose a username color</h3><div class="mc-color-palette">'+colorButtons+'</div><label class="mc-custom-color">Custom color <input id="mcStudioCustom" type="color" value="'+color+'"></label>';
-   panel.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;panel.querySelectorAll("[data-color]").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b));});panel.querySelector("#mcStudioCustom").value=color;preview();});
-   panel.querySelector("#mcStudioCustom").oninput=e=>{color=e.target.value;panel.querySelectorAll("[data-color]").forEach(x=>{x.classList.toggle("active",x.dataset.color===color);x.setAttribute("aria-pressed",String(x.dataset.color===color));});preview();};
-  }else if(tab==="effects"){
-   panel.innerHTML='<h3>Choose one animation</h3><div class="mc-color-effects">'+effectButtons+'</div>';
-   panel.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{effect=b.dataset.effect;panel.querySelectorAll("[data-effect]").forEach(x=>x.classList.toggle("active",x===b));preview();});
-  }else{
-   panel.innerHTML='<h3>Choose a decoration</h3><div class="mc-studio-style-grid">'+styles+'</div>';
-   panel.querySelectorAll("[data-style]").forEach(card=>card.querySelector("button").onclick=()=>{selected=card.dataset.style;panel.querySelectorAll("[data-style]").forEach(x=>{x.classList.toggle("selected",x.dataset.style===selected);x.querySelector("button").textContent=x.dataset.style===selected?"✓ Selected":"Select";});preview();});
-  }
-  preview();panel.scrollTop=0;
- }
- layer.querySelectorAll(".mc-studio-tabs [data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
- showTab("colors");
- layer.querySelector("#mcStudioSave").onclick=async function(){
-  this.disabled=true;
-  try{
-   const payload={usernameColor:color,profileColor:color,usernameColorGradient:"",usernameColorEffect:effect,usernameColorIntensity:strength,usernameColorSpeed:speed,usernameDecorationEffect:selected};
-   const r=self?await api("/api/settings",{method:"PUT",body:JSON.stringify(payload)}):await api("/api/staff/user/"+encodeURIComponent(target.id)+"/username-style",{method:"PATCH",body:JSON.stringify(payload)});
-   if(self){state.user.settings={...(state.user.settings||{}),...(r.settings||{}),...payload};state.user.profileColor=color;mcApplyUsernameEffect(selected);applyUsernameColor();}
-   else Object.assign(target,r.user||{});
-   closeCompactActionPanel();
-   if(!self)await openUser(target.id);
-   toast(self?"Username style saved!":"Username style saved for @"+target.username+"!");
-  }catch(e){toast(e.message||"Couldn't save style.");this.disabled=false;}
- };
-}
-function applyUsernameColor(root=document){const st=state.user?.settings||{},color=st.usernameColor||state.user?.profileColor||"#b56cff",own=String(state.user?.username||"").trim().toLowerCase(),ownId=String(state.user?.id||"");const targets=[];if(root?.matches?.(".mc-name-color-target"))targets.push(root);root?.querySelectorAll?.(".mc-name-color-target").forEach(el=>targets.push(el));targets.forEach(el=>{const isOwn=(ownId&&String(el.dataset.userId||"")===ownId)||(own&&String(el.dataset.username||"").trim().toLowerCase()===own);const c=isOwn?color:(el.dataset.nameColor||""),fx=isOwn?(st.usernameColorEffect||"none"):(el.dataset.nameAnimation||"none");el.style.removeProperty("background-image");el.style.removeProperty("background-clip");el.style.removeProperty("-webkit-background-clip");if(c&&fx!=="rainbow"&&fx!=="shimmer")el.style.setProperty("color",c,"important");else el.style.removeProperty("color");el.style.setProperty("--mc-color",c||color);el.style.setProperty("--mc-strength",Number(st.usernameColorIntensity||65)/100);el.style.setProperty("--mc-speed",Number(st.usernameColorSpeed||50)/100);el.dataset.colorEffect=fx;el.dataset.nameAnimation=fx;if(isOwn){delete el.dataset.nameGradient;el.dataset.mcEffect=mcUsernameEffectSaved()||"";}});}
-document.addEventListener("DOMContentLoaded",()=>mcApplyUsernameEffect(mcUsernameEffectSaved()));
-
-function closeModal() {
-  if(document.getElementById("mcCompactActionPanel")){closeCompactActionPanel();return;}
-  const dmLayer=mcGetById("modal")?.querySelector(".modal-card > .dm-panel-layer");
-  if(dmLayer?.classList.contains("is-open")){
-    stopModalMedia(dmLayer);
-    dmLayer.classList.remove("is-open");
-    dmLayer.setAttribute("aria-hidden","true");
-    restoreDMOverlayElement();
-    dmLayer.replaceChildren();
-    return;
-  }
-  if(activeWarningNotificationId)return;
-  const overlay=mcGetById("modal");
-  const body=mcGetById("modalBody");
-  if(!overlay)return;
-  stopModalMedia(body);
-  if(modalHistory.length&&body){
-    const previousNodes=modalHistory.pop();
-    body.replaceChildren(...previousNodes);
-    const floatingProfileEditor=document.getElementById("mcProfileEditFloatingPanel");
-    if(floatingProfileEditor)floatingProfileEditor.style.zIndex="999999";
-    overlay.classList.remove("hidden");
-    overlay.setAttribute("aria-hidden","false");
-    return;
-  }
-  const closingContent=body?.firstElementChild||null;
-  overlay.classList.remove("warning-modal","profile-open");
-  overlay.classList.add("hidden");
-  overlay.setAttribute("aria-hidden","true");
-  requestAnimationFrame(()=>{
-    if(overlay.classList.contains("hidden")&&body&&body.firstElementChild===closingContent){
-      body.replaceChildren();
-      modalHistory.length=0;
-    }
-  });
-}
-
-
-
-function modal(html) {
-  if(activeWarningNotificationId&&!renderingPersistentWarning)return;
-  if(openDMOverlayLayer(html))return;
-  // These account tools share the compact floating-panel treatment used by Grant Rank.
-  // Keep the chat visible instead of opening the full-screen modal backdrop.
-  const compactTemplate=document.createElement("template");
-  compactTemplate.innerHTML=String(html||"");
-  const compactTitle=String(compactTemplate.content.querySelector("h2")?.textContent||"").toLowerCase().replace(/[^a-z]+/g," ").trim();
-  const compactAccountTitles=["profile music","blocked users","edit relationship","edit password","change password","edit name","edit info","edit email","pinned messages","privacy control","name history","account details","view account","private message evidence","send a gift"];
-  if(compactTemplate.content.querySelector(".mcuc-compact,.avatar-crop-editor,.mc-reaction-users")||compactAccountTitles.some(title=>compactTitle.includes(title))){
-    const profileOverlay=mcGetById("modal");
-    const preserveProfile=!!(profileOverlay&&!profileOverlay.classList.contains("hidden")&&profileOverlay.classList.contains("profile-open"));
-    showCompactActionPanel(html,preserveProfile);
-    return;
-  }
-  const overlay=mcGetById("modal");
-  const body=mcGetById("modalBody");
-  if(!body)return;
-  if(!overlay.classList.contains("hidden")){
-    // Detach, rather than serialize, so previously attached handlers and form
-    // state survive while a child option is open.
-    if(body.childNodes.length)modalHistory.push(Array.from(body.childNodes));
-  }else{
-    modalHistory.length=0;
-  }
-  body.innerHTML=html;
-  const accountEditTitle=String(body.querySelector("h2")?.textContent||"").toLowerCase().replace(/[^a-z]+/g," ").trim();
-  overlay.classList.toggle("account-edit-panel",["edit name","change password","edit password","edit email","edit relationship"].some(title=>accountEditTitle.includes(title)));
-  const isDailyRewards=!!body.querySelector(".mc-daily-rewards");
-  overlay.classList.toggle("daily-rewards-open",isDailyRewards);
-  if(isDailyRewards&&!overlay.dataset.dailyBackdropDismissBound){
-    overlay.dataset.dailyBackdropDismissBound="1";
-    const dismissDailyRewards=event=>{
-      if(event.target!==overlay||!overlay.classList.contains("daily-rewards-open"))return;
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      // Daily rewards is a standalone floating panel, not a nested modal.
-      // Clear its content directly so stale modal-history nodes cannot reopen
-      // or trap the page when the transparent backdrop is tapped.
-      const body=mcGetById("modalBody");
-      stopModalMedia(body);
-      modalHistory.length=0;
-      overlay.classList.remove("daily-rewards-open","account-edit-panel","profile-open","warning-modal");
-      overlay.classList.add("hidden");
-      overlay.setAttribute("aria-hidden","true");
-      if(body)body.replaceChildren();
-    };
-    overlay.addEventListener("pointerdown",dismissDailyRewards,true);
-    overlay.addEventListener("click",dismissDailyRewards,true);
-  }
-  overlay.classList.toggle("profile-open",!!body.querySelector(".profile-modal"));
-  // Keep shortcut dialogs self-contained: remove legacy navigation actions if an
-  // older template or extension injects them into these compact summaries.
-  const shortcutRoot=body.querySelector(".profile-level-info, .profile-wallet-shortcut");
-  if(shortcutRoot){
-    const forbiddenLabels=shortcutRoot.matches(".profile-level-info")?["view leaderboard"]:["open full wallet"];
-    shortcutRoot.querySelectorAll("button,a").forEach(control=>{
-      const label=String(control.textContent||control.getAttribute("aria-label")||control.title||"").trim().toLowerCase();
-      if(forbiddenLabels.some(forbidden=>label===forbidden||label.includes(forbidden)))control.remove();
-    });
-  }
-  // Public profiles dismiss from the backdrop; no close button is shown
-  // inside the profile itself. Clicks inside the profile remain untouched.
-  if(body.querySelector(".profile-modal")&&!overlay.dataset.profileBackdropDismissBound){
-    overlay.dataset.profileBackdropDismissBound="1";
-    overlay.addEventListener("click",event=>{
-      if(event.target===overlay&&overlay.querySelector("#modalBody .profile-modal"))closeModal();
-    });
-  }
-  if(!body.querySelector(".profile-modal")&&!body.querySelector(".quick-user-card")&&!body.querySelector(".dm-chat-header")&&!body.querySelector(".doodle-modal")&&!body.querySelector(".mc-profile-border-shop")) addProfileEditPanelClose();
-  overlay.classList.remove("hidden");
-  overlay.setAttribute("aria-hidden","false");
 }
 
 function nameStickerAccessory(user){const sticker=String(user?.nameSticker||"").replace(/[^a-f0-9]/gi,"");return sticker?'<img class="mc-name-sticker-accessory" width="20" height="20" style="width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;object-fit:contain!important;display:inline-block!important;flex:0 0 20px!important;vertical-align:middle!important" src="https://fonts.gstatic.com/s/e/notoemoji/latest/'+sticker+'/512.webp" alt="" title="Equipped name sticker" loading="lazy" decoding="async">':"";}
