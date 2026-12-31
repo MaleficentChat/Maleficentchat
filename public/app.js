@@ -7120,7 +7120,7 @@ async function openDM(id) {
           <button type="button" class="mini dm-close-button" id="dmChatCloseBtn" title="Close conversation" aria-label="Close conversation">×</button>
           <div class="dm-settings-menu hidden" id="dmChatSettingsMenu">
 <button type="button" data-dm-action="nickname">✏️ <span><b>Nickname</b><small>Set a private nickname</small></span></button>
-<button type="button" data-dm-action="wallpaper">🖼️ <span><b>Wallpaper</b><small>Change shared chat wallpaper</small></span></button>
+<button type="button" data-dm-action="wallpaper" data-mc-feature="chat_wallpaper">🖼️ <span><b>Wallpaper</b><small>Change shared chat wallpaper</small></span></button>
 <button type="button" data-dm-action="ignore">🚫 <span><b>Ignore</b><small>Block this user</small></span></button>
 <button type="button" data-dm-action="report">⚑ <span><b>Report</b><small>Report this conversation</small></span></button></div></div>
       </div>
