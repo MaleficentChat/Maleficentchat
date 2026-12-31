@@ -377,3 +377,26 @@ body:has(#modal:not(.hidden) .dm-chat-header) #mainChatMinimizedDock > #openOnli
 #topProfileDropdown #profileQuickAvatar{
   transform:translateX(-4px)!important;
 }
+
+
+/* Private-message unread counts stay beside names and remain visible on minimized avatars. */
+#topMessagesDropdown .dm-header-item>b{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;min-width:0!important;
+}
+#topMessagesDropdown .dm-header-name{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+#topMessagesDropdown .dm-header-item .dm-unread-badge{
+  position:static!important;flex:0 0 auto!important;margin-left:auto!important;line-height:20px!important;
+}
+.dm-minimized-avatar{position:relative!important;overflow:visible!important;}
+.dm-minimized-avatar .dm-minimized-unread{
+  position:absolute!important;top:-5px!important;right:-6px!important;z-index:4!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-width:18px!important;height:18px!important;padding:0 4px!important;box-sizing:border-box!important;
+  border:2px solid var(--panel,#171717)!important;border-radius:999px!important;
+  background:#d83b4b!important;color:#fff!important;font-size:10px!important;font-weight:800!important;
+  line-height:1!important;pointer-events:none!important;
+}
