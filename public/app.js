@@ -7003,6 +7003,40 @@ function openDMVoiceRecorder(peerId){
   const modalRoot=mcGetById('modal');modalRoot?.addEventListener('click',e=>{if(e.target.closest('.modal-close,.close-modal'))cleanup();},{once:true});
 }
 
+function closeDMWallpaperPanel(){
+  document.getElementById("mcDMWallpaperPanel")?.remove();
+}
+async function openDMWallpaperPanel(peerId,peer){
+  closeDMWallpaperPanel();
+  const panel=document.createElement("section");
+  panel.id="mcDMWallpaperPanel";panel.className="mc-dm-wallpaper-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Private chat wallpaper");
+  panel.innerHTML='<header><b>🖼️ Chat wallpaper</b><button type="button" data-dm-wallpaper-close aria-label="Close">×</button></header><div class="mc-dm-wallpaper-preview" id="mcDMWallpaperPreview"><span>Wallpaper preview</span></div><label class="mc-dm-wallpaper-pick">Choose from Gallery<input id="mcDMWallpaperFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label><div class="mc-dm-wallpaper-actions"><button type="button" class="mc-dm-wallpaper-remove" id="mcDMWallpaperRemove">Remove</button><button type="button" class="primary" id="mcDMWallpaperSave">Save</button></div><small>Both people in this conversation can see this wallpaper.</small>';
+  document.body.appendChild(panel);
+  const preview=panel.querySelector("#mcDMWallpaperPreview"),fileInput=panel.querySelector("#mcDMWallpaperFile"),save=panel.querySelector("#mcDMWallpaperSave"),remove=panel.querySelector("#mcDMWallpaperRemove");
+  let saved="",pending="",busy=false;
+  const paint=value=>{preview.style.backgroundImage=value?'linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.08)),url("'+value+'")':"";preview.querySelector("span").hidden=!!value;};
+  panel.querySelector("[data-dm-wallpaper-close]").onclick=closeDMWallpaperPanel;
+  try{
+    const result=await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper");
+    if(!document.body.contains(panel))return;
+    saved=String(result.wallpaper||"");paint(saved);
+  }catch(error){toast(error.message||"Could not load the conversation wallpaper.");closeDMWallpaperPanel();return;}
+  fileInput.onchange=()=>{
+    const file=fileInput.files?.[0];if(!file)return;
+    if(!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)){toast("Choose PNG, JPG, WEBP or GIF.");fileInput.value="";return;}
+    if(file.size>2*1024*1024){toast("Choose an image smaller than 2 MB.");fileInput.value="";return;}
+    const reader=new FileReader();reader.onload=()=>{pending=String(reader.result||"");paint(pending);};reader.onerror=()=>toast("Could not read that image.");reader.readAsDataURL(file);
+  };
+  const setBusy=value=>{busy=value;save.disabled=value;remove.disabled=value;save.textContent=value?"Saving…":"Save";};
+  save.onclick=async()=>{if(busy)return;const wallpaper=pending||saved;if(!wallpaper){toast("Choose a wallpaper first.");return;}setBusy(true);try{const result=await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper",{method:"PUT",body:JSON.stringify({wallpaper})});saved=String(result.wallpaper||wallpaper);pending="";paint(saved);toast("Shared conversation wallpaper saved.");}catch(error){toast(error.message||"Could not save wallpaper.");}finally{setBusy(false);}};
+  remove.onclick=async()=>{if(busy)return;setBusy(true);try{await api("/api/dm/"+encodeURIComponent(peerId)+"/wallpaper",{method:"PUT",body:JSON.stringify({wallpaper:""})});saved="";pending="";fileInput.value="";paint("");toast("Conversation wallpaper removed.");}catch(error){toast(error.message||"Could not remove wallpaper.");}finally{setBusy(false);}};
+}
+function applyDMWallpaper(value){
+  const list=document.getElementById("dmMessages");if(!list)return;
+  const valid=typeof value==="string"&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value);
+  if(valid){list.style.backgroundImage='linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+value+'")';list.style.backgroundSize="cover";list.style.backgroundPosition="center";list.style.backgroundRepeat="no-repeat";}
+  else{list.style.removeProperty("background-image");list.style.removeProperty("background-size");list.style.removeProperty("background-position");list.style.removeProperty("background-repeat");}
+}
 async function openDM(id) {
   const openRequest=(window.__mcDMOpenRequest=(Number(window.__mcDMOpenRequest)||0)+1);
   if(String(id)==="phillip-bot"){toast("Phillip does not accept private messages.");return;}
@@ -7086,9 +7120,8 @@ async function openDM(id) {
           <button type="button" class="mini dm-close-button" id="dmChatCloseBtn" title="Close conversation" aria-label="Close conversation">×</button>
           <div class="dm-settings-menu hidden" id="dmChatSettingsMenu">
 <button type="button" data-dm-action="nickname">✏️ <span><b>Nickname</b><small>Set a private nickname</small></span></button>
+<button type="button" data-dm-action="wallpaper">🖼️ <span><b>Wallpaper</b><small>Change shared chat wallpaper</small></span></button>
 <button type="button" data-dm-action="ignore">🚫 <span><b>Ignore</b><small>Block this user</small></span></button>
-
-
 <button type="button" data-dm-action="report">⚑ <span><b>Report</b><small>Report this conversation</small></span></button></div></div>
       </div>
       
@@ -7152,6 +7185,8 @@ async function openDM(id) {
     const initialDMForm=mcGetById("dmForm");
     if(initialDMReplybar&&initialDMForm)initialDMForm.insertBefore(initialDMReplybar,initialDMForm.firstChild);
     mcSetupDMLiveLocation(String(id),user);
+    try{const wallpaperData=await api("/api/dm/"+encodeURIComponent(id)+"/wallpaper");if(String(state.dmUserId)===String(id))applyDMWallpaper(wallpaperData.wallpaper||"");}catch(error){console.warn("Could not load PM wallpaper:",error?.message||error);}
+    if(state.socket){state.socket.off("dm:wallpaper",window.__mcDMWallpaperListener);window.__mcDMWallpaperListener=payload=>{if(String(state.dmUserId)===String(payload?.peerId||""))applyDMWallpaper(payload.wallpaper||"");};state.socket.on("dm:wallpaper",window.__mcDMWallpaperListener);}
 
     // Dock the global site header to the top while a PM is open, then start
     // the PM sheet at the header's measured bottom edge (not a guessed 60px).
@@ -7271,6 +7306,7 @@ async function openDM(id) {
     dmSettings?.querySelectorAll('[data-dm-action]').forEach(btn=>btn.addEventListener('click',async()=>{
       const action=btn.dataset.dmAction;dmSettings.classList.add('hidden');
       if(action==='nickname'){modal(`<h2>Set nickname for this user</h2><p class="muted">Only you can see this nickname. Their username and account identity stay unchanged.</p><input id="privateNicknameInput" maxlength="50" value="${esc(privateNickname)}" placeholder="Private nickname"><div class="toolbar"><button class="primary" id="savePrivateNicknameBtn">Save</button></div>`);mcGetById('savePrivateNicknameBtn').onclick=async()=>{try{await api('/api/private-nickname',{method:'POST',body:JSON.stringify({targetId:user.id,nickname:mcGetById('privateNicknameInput').value.trim()})});closeModal();openDM(user.id);}catch(e){toast(e.message)}};return;}
+      if(action==='wallpaper'){openDMWallpaperPanel(String(id),user);return;}
       if(action==='ignore'){try{await block(user.id);closeModal();toast('User ignored.');}catch(e){toast(e.message)}return;}
       if(action==='report'){const reason=prompt('Reason for reporting this private conversation:','Inappropriate private message');if(reason===null)return;try{await api('/api/report',{method:'POST',body:JSON.stringify({reportedUserId:user.id,conversationWithId:state.user.id,reason})});toast('Report submitted.');}catch(e){toast(e.message)}}
     }));
