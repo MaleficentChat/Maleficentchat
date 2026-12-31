@@ -1676,6 +1676,17 @@ body{background-image:radial-gradient(ellipse at 70% -15%,rgba(77,143,216,.18),t
 /* Keep button taps feeling immediate; retain the existing visual treatment. */
 #app button,#app .nav,button#installAppButton{transition-duration:.07s!important;}
 
+
+/* Shared private-message wallpaper chooser: same compact footprint as the room wallpaper panel. */
+.mc-dm-wallpaper-panel{position:fixed;z-index:2147483100;top:50%;left:50%;transform:translate(-50%,-50%);width:min(280px,calc(100vw - 24px));max-height:calc(100dvh - 110px);overflow:auto;padding:13px;border:1px solid var(--border,#444);border-radius:14px;background:var(--panel-bg,#1b1b1b);color:var(--text,#fff);box-shadow:0 14px 38px rgba(0,0,0,.42);display:grid;gap:10px}
+.mc-dm-wallpaper-panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.mc-dm-wallpaper-panel>header button{width:27px;height:27px;padding:0;border:0!important;background:transparent!important;color:inherit;font-size:20px}
+.mc-dm-wallpaper-preview{height:112px;border:1px solid var(--border,#444);border-radius:10px;background-color:var(--panel-2,#292929);background-size:cover;background-position:center;display:grid;place-items:center;overflow:hidden}
+.mc-dm-wallpaper-preview span{font-size:12px;color:var(--muted,#aaa)}
+.mc-dm-wallpaper-pick,.mc-dm-wallpaper-actions button{min-height:37px;display:flex;align-items:center;justify-content:center;padding:0 10px;border:1px solid var(--border,#555);border-radius:9px;background:var(--panel-2,#292929);color:var(--text,#fff);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.mc-dm-wallpaper-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mc-dm-wallpaper-panel>small{font-size:10px;line-height:1.4;color:var(--muted,#aaa)}
+
 /* Show both participants' profile pictures in private-message conversations. */
 #dmMessages .msg.mine .message-avatar-button{display:grid!important;visibility:visible!important;}
 #dmMessages .dm-message-avatar{flex:0 0 30px;width:30px;height:30px;align-self:flex-end;overflow:hidden;border-radius:50%;}
