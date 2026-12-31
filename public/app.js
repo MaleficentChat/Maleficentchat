@@ -2977,9 +2977,15 @@ window.visualViewport?.addEventListener("resize",()=>{
 
 // Main-room attachment control: keep ordinary file uploads separate from YouTube sharing.
 // Snow Effect is a real room-level visual toggle; keep it decorative and click-through.
-function mcSetSnowEffect(enabled){
+function mcSnowEffectStorageKey(){
+  return "mc_snow_effect_enabled:"+String(state.user?.id||"guest");
+}
+function mcSetSnowEffect(enabled,persist=true){
   const button=mcGetById("snowEffectBtn");
   let layer=mcGetById("mcSnowEffectLayer");
+  if(persist){
+    try{localStorage.setItem(mcSnowEffectStorageKey(),enabled?"1":"0");}catch(error){console.warn("Could not save Snow Effect preference:",error?.message||error);}
+  }
   if(enabled){
     if(!layer){
       layer=document.createElement("div");layer.id="mcSnowEffectLayer";layer.setAttribute("aria-hidden","true");
@@ -3003,6 +3009,13 @@ document.addEventListener("click",event=>{
   if(!canFeature("snow_effect")){toast("Snow Effect has not been granted to your rank.");return;}
   mcSetSnowEffect(button.getAttribute("aria-pressed")!=="true");
 });
+// Snow Effect is a personal device preference. Restore it after app startup so
+// a refresh or browser restart does not silently turn the snowfall off.
+try{
+  if(state.user&&localStorage.getItem(mcSnowEffectStorageKey())==="1"&&canFeature("snow_effect")){
+    mcSetSnowEffect(true,false);
+  }
+}catch(error){console.warn("Could not restore Snow Effect preference:",error?.message||error);}
 
 const roomFileInput=mcGetById("file");
 const roomAttachButton=mcGetById("attach");
