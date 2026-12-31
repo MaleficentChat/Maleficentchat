@@ -4083,7 +4083,7 @@ function sanitizeRoomList(input) {
 }
 
 function maleficentUserAge(user=state.user) {
-  const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date||user?.birthday||"";
+  const raw=user?.birthDate||user?.dateOfBirth||user?.birth_date||user?.birthday||user?.birthday_date||user?.profile_data?.birthDate||user?.profile_data?.dateOfBirth||user?.profile_data?.birth_date||user?.profile_data?.birthday||"";
   if(!raw)return null;
   const birth=new Date(String(raw).slice(0,10)+"T00:00:00");
   if(Number.isNaN(birth.getTime()))return null;
