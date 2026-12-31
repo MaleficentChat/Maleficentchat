@@ -2629,7 +2629,7 @@ if(!window.__mcStaffPanelNavBound){
       reports:["manage_reports","report_resolve","report_assign"],
       moderation:["manage_bans","manage_kicks","manage_mutes","moderation_actions"],
       applications:["staff_application_review"],
-      logs:["audit_log_access"],
+      logs:["audit_log_access","manage_log_management"],
       filters:["manage_filter_words","manage_filter_reports","manage_filter_usernames","manage_filter_media","manage_filter_links","manage_filter_emails"],
       cleared:["view_cleared_room_messages"],
       ip:["inspect_ip_details"],
