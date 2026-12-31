@@ -34962,3 +34962,98 @@ html body #dmMessages>.dm-msg .dm-message-avatar .avatar{
 .chess-rank{top:3px;left:4px}.chess-file{right:4px;bottom:3px}
 .arcade-chess-controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;width:100%}.arcade-chess-controls button{min-width:112px}.arcade-chess-controls button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.arcade-chess-board{width:min(100%,88vw);border-width:3px}.chess-piece{font-size:clamp(22px,9vw,39px)}.arcade-chess-view{padding:10px!important}}
+
+
+/* Private-message shared wallpaper picker — compact floating panel. */
+.mc-dm-wallpaper-panel{
+  position:fixed;
+  z-index:2147483001;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:min(380px,calc(100vw - 28px));
+  max-height:min(78vh,620px);
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  padding:16px;
+  color:var(--text,#f4f4f5);
+  background:var(--panel,#202124);
+  border:1px solid var(--border,rgba(255,255,255,.16));
+  border-radius:16px;
+  box-shadow:0 18px 55px rgba(0,0,0,.42);
+}
+.mc-dm-wallpaper-panel>header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:30px;
+  font-size:15px;
+}
+.mc-dm-wallpaper-panel>header button{
+  flex:0 0 32px;
+  width:32px;
+  height:32px;
+  border:0;
+  border-radius:9px;
+  color:inherit;
+  background:rgba(255,255,255,.09);
+  font-size:21px;
+  line-height:1;
+}
+.mc-dm-wallpaper-preview{
+  width:100%;
+  aspect-ratio:16/9;
+  min-height:130px;
+  max-height:230px;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border:1px solid var(--border,rgba(255,255,255,.16));
+  border-radius:12px;
+  background-color:rgba(255,255,255,.055);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  color:var(--muted,#a1a1aa);
+  font-size:13px;
+}
+.mc-dm-wallpaper-pick{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  padding:9px 12px;
+  border:1px solid var(--border,rgba(255,255,255,.16));
+  border-radius:10px;
+  background:rgba(255,255,255,.07);
+  color:inherit;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+.mc-dm-wallpaper-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:9px;
+}
+.mc-dm-wallpaper-actions button{
+  min-height:40px;
+  padding:8px 15px;
+  border-radius:10px;
+}
+.mc-dm-wallpaper-actions button:disabled{
+  opacity:.55;
+  cursor:wait;
+}
+.mc-dm-wallpaper-panel>small{
+  color:var(--muted,#a1a1aa);
+  font-size:11px;
+  line-height:1.45;
+}
+@media(max-width:480px){
+  .mc-dm-wallpaper-panel{width:calc(100vw - 24px);padding:14px;gap:12px}
+  .mc-dm-wallpaper-preview{min-height:115px}
+}
