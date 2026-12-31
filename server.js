@@ -5544,7 +5544,7 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
   res.json({conversations});
 });
 
-app.all("/api/dm/:id/wallpaper",auth,featureAllowed("private_messages"),async(req,res)=>{
+app.all("/api/dm/:id/wallpaper",auth,featureAllowed("private_messages"),featureAllowed("chat_wallpaper"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const actor=current(req),peer=findUser(req.params.id);
   if(!peer||String(peer.id)==="system-bot")return res.status(404).json({error:"Conversation not found."});
