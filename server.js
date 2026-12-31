@@ -5544,6 +5544,26 @@ app.get("/api/dm/conversations",auth,async(req,res)=>{
   res.json({conversations});
 });
 
+app.get("/api/dm/:id/wallpaper",auth,featureAllowed("private_messages"),async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const actor=current(req),peer=findUser(req.params.id);
+  if(!peer||String(peer.id)==="system-bot")return res.status(404).json({error:"Conversation not found."});
+  if(String(actor.id)===String(peer.id))return res.status(400).json({error:"A private conversation requires two people."});
+  if(privateMessagesBlocked(actor,peer))return res.status(403).json({error:"Messaging blocked."});
+  await pool.query("CREATE TABLE IF NOT EXISTS dm_conversation_settings (user_low BIGINT NOT NULL,user_high BIGINT NOT NULL,wallpaper TEXT NOT NULL DEFAULT '',updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(user_low,user_high))");
+  const low=Math.min(Number(actor.id),Number(peer.id)),high=Math.max(Number(actor.id),Number(peer.id));
+  if(req.method==="GET"){
+    const result=await pool.query("SELECT wallpaper FROM dm_conversation_settings WHERE user_low=$1 AND user_high=$2",[low,high]);
+    return res.json({wallpaper:result.rows[0]?.wallpaper||""});
+  }
+  const wallpaper=String(req.body?.wallpaper||"");
+  if(wallpaper&&(wallpaper.length>2800000||!/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(wallpaper)))return res.status(400).json({error:"Choose a valid PNG, JPG, WEBP or GIF image smaller than 2 MB."});
+  await pool.query("INSERT INTO dm_conversation_settings(user_low,user_high,wallpaper,updated_at) VALUES($1,$2,$3,NOW()) ON CONFLICT(user_low,user_high) DO UPDATE SET wallpaper=EXCLUDED.wallpaper,updated_at=NOW()",[low,high,wallpaper]);
+  const payload={peerId:String(actor.id),wallpaper};
+  io.to("user:"+actor.id).emit("dm:wallpaper",payload);
+  io.to("user:"+peer.id).emit("dm:wallpaper",{peerId:String(peer.id),wallpaper});
+  res.json({ok:true,wallpaper});
+});
 app.get("/api/dm/:id",auth,featureAllowed("private_messages"),async(req,res)=>{
   res.set("Cache-Control","no-store");
   const u=current(req);
