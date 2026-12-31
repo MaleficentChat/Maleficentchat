@@ -10462,7 +10462,7 @@ app.put('/api/settings',auth,featureAllowed('account_settings'),(req,res)=>{
   if(req.body.roomChatWallpapers!==undefined){
     if(!featureGrantAllowed(u,"chat_wallpaper"))return res.status(403).json({error:"Wallpaper is not available for your rank."});
     const entries=req.body.roomChatWallpapers&&typeof req.body.roomChatWallpapers==="object"&&!Array.isArray(req.body.roomChatWallpapers)?Object.entries(req.body.roomChatWallpapers):null;
-    if(!entries||entries.length>40||entries.some(([roomId,value])=>!String(roomId).trim()||typeof value!=="string"||value.length>2800000||(value&&!/^data:image\\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value))))return res.status(400).json({error:"Invalid room wallpaper settings."});
+    if(!entries||entries.length>40||entries.some(([roomId,value])=>!String(roomId).trim()||typeof value!=="string"||value.length>2800000||(value&&!/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value))))return res.status(400).json({error:"Invalid room wallpaper settings."});
     u.settings.roomChatWallpapers=Object.fromEntries(entries.filter(([,value])=>value));
   }
   const allowed=['rememberLogin','theme','accentColor','fontSize','compactMode','reducedMotion','highContrast','language','timezone','notificationPrefs',...usernameStudioKeys,'chatFont','messageEffects','textSize','bubbleStyle','profileAccentColor','profileColor','bubbleColor','chatSoundPrefs'];
