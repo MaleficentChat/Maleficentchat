@@ -963,5 +963,32 @@ button#installAppButton,
 #messages .msg .text,#dmMessages .dm-msg .dm-text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 
+<style id="mc-news-compose-minimal-header">
+/* Keep the existing News composer design; remove only its introductory heading. */
+#modal .news-compose-v2 .instagram-compose-head{display:none!important}
+#modal .news-compose-v2 .news-compose-footer small{display:none!important}
+#modal .news-compose-v2 .news-composer-tools{justify-content:flex-end;gap:10px}
+#modal .news-compose-v2 .news-compose-tools-spacer{flex:1}
+#modal .news-compose-v2 .news-compose-cancel{min-height:39px}
+</style>
+<script id="mc-news-compose-action-row">
+(() => {
+  const moveNewsCancel = () => {
+    const root = document.querySelector('#modalBody .news-compose-v2');
+    const tools = root?.querySelector('.news-composer-tools');
+    const cancel = root?.querySelector('#newsComposeCancel');
+    const publish = root?.querySelector('#newsComposePublish');
+    if (!tools || !cancel || !publish || cancel.parentElement === tools) return;
+    const spacer = document.createElement('span');
+    spacer.className = 'news-compose-tools-spacer';
+    tools.insertBefore(spacer, cancel);
+    tools.insertBefore(cancel, publish);
+  };
+  const observer = new MutationObserver(moveNewsCancel);
+  observer.observe(document.documentElement, {childList:true,subtree:true});
+  moveNewsCancel();
+})();
+</script>
+
 </body>
 </html>
