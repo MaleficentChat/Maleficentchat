@@ -7624,39 +7624,66 @@ mcGetById("publishBrandNews")?.addEventListener("click",openBrandNewsComposer);
 
 async function openNewsComments(id){
   try{
-    const n=(await api("/api/news")).news.find(x=>x.id===id);
-    if(!n) return;
+    const n=(await api("/api/news")).news.find(x=>String(x.id)===String(id));
+    if(!n)return;
     const data=await api(`/api/news/${encodeURIComponent(id)}/comments`);
     const canComment=canFeature('news_comment'),canReact=canFeature('news_react');
     const render=comments=>{
-      const all=comments||[];
-      const children=pid=>all.filter(c=>String(c.parentId||'')===String(pid));
-      const renderOne=c=>{
+      const all=Array.isArray(comments)?comments:[];
+      const byId=new Map(all.map(comment=>[String(comment.id),comment]));
+      // Instagram-style: every comment and reply is a peer in one flat list.
+      // parentId is retained only to identify whom a reply is addressing.
+      return all.map(c=>{
         const liked=(c.likes||[]).map(String).includes(String(state.user?.id));
-        return '<div class="news-comment-thread '+(c.parentId?'is-reply':'')+'" data-comment-id="'+esc(c.id)+'"><div class="news-comment">'+
+        const parent=c.parentId?byId.get(String(c.parentId)):null;
+        const replyContext=parent
+          ? '<span class="news-comment-reply-context">Replying to @'+esc(parent.username||parent.displayName||'member')+'</span>'
+          : '';
+        return '<div class="news-comment-thread" data-comment-id="'+esc(c.id)+'"><div class="news-comment">'+
           '<button type="button" class="news-comment-profile-link" data-news-comment-user="'+esc(c.userId||'')+'">'+avatar({displayName:c.displayName,username:c.username,avatar:c.avatar})+'</button>'+
-          '<div class="news-comment-main"><div class="news-comment-head"><button type="button" class="news-comment-name-link" data-news-comment-user="'+esc(c.userId||'')+'">'+esc(c.displayName||c.username)+'</button><span class="muted">'+(c.time?esc(new Date(c.time).toLocaleDateString()):'')+'</span></div><p>'+esc(c.text)+'</p>'+
+          '<div class="news-comment-main"><div class="news-comment-head"><button type="button" class="news-comment-name-link" data-news-comment-user="'+esc(c.userId||'')+'">'+esc(c.displayName||c.username)+'</button>'+replyContext+'<span class="muted">'+(c.time?esc(new Date(c.time).toLocaleDateString()):'')+'</span></div><p>'+esc(c.text)+'</p>'+
           '<div class="news-comment-actions">'+(canReact?'<button type="button" class="news-comment-like '+(liked?'is-liked':'')+'" data-comment-like="'+esc(c.id)+'">♥ <span>'+((c.likes||[]).length||'')+'</span></button>':'')+(canComment?'<button type="button" class="news-comment-reply" data-comment-reply="'+esc(c.id)+'">Reply</button>':'')+'</div>'+
-          ((c.userId===state.user.id||canFeature('moderate_news_comments'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(\''+esc(id)+'\',\''+esc(c.id)+'\')">×</button>':'')+'</div>'+children(c.id).map(renderOne).join('')+'</div>';
-      };
-      const roots=all.filter(c=>!c.parentId);
-      return roots.map(renderOne).join('')||'<div class="news-empty-comments">No comments yet. Be the first to comment.</div>';
+          ((String(c.userId)===String(state.user?.id)||canFeature('moderate_news_comments'))?'<button class="mini danger news-comment-delete" onclick="deleteNewsComment(\''+esc(id)+'\',\''+esc(c.id)+'\')">×</button>':'')+'</div></div></div>';
+      }).join('')||'<div class="news-empty-comments">No comments yet. Be the first to comment.</div>';
     };
     const host=mcGetById("newsCommentsPanel");
     if(!host)throw new Error("News comments panel is unavailable.");
     host.innerHTML=`<div class="news-comments-panel-head"><div><h2>Comments</h2><p class="muted">Join the conversation</p></div><div class="news-comments-panel-actions"><span class="news-count">💬 ${(data.comments||[]).length}</span><button type="button" class="news-comments-panel-close" id="closeNewsComments" aria-label="Close comments">×</button></div></div><div class="news-comments-panel-content"><div class="news-comments-list" id="commentsList">${render(data.comments)}</div>${canComment?`<form id="commentForm" class="news-comment-form"><input id="commentText" maxlength="1000" placeholder="Write a comment…" required><button class="primary" aria-label="Send comment" title="Send">➤</button></form>`:""}</div>`;
     host.classList.remove("hidden");
-    host.onclick=event=>{const profileLink=event.target.closest("[data-news-comment-user]");if(profileLink){const userId=profileLink.dataset.newsCommentUser;if(userId){event.preventDefault();openUser(userId);return;}}const likeButton=event.target.closest("[data-comment-like]");if(likeButton){api("/api/news/"+encodeURIComponent(id)+"/comments/"+encodeURIComponent(likeButton.dataset.commentLike)+"/like",{method:"POST",body:JSON.stringify({})}).then(()=>openNewsComments(id)).catch(e=>toast(e.message));return;}const replyButton=event.target.closest("[data-comment-reply]");if(replyButton){const form=mcGetById("commentForm"),input=mcGetById("commentText");if(form&&input){form.dataset.replyTo=replyButton.dataset.commentReply;const c=(data.comments||[]).find(x=>String(x.id)===String(replyButton.dataset.commentReply));input.placeholder="Reply to "+(c?.displayName||c?.username||"comment")+"…";input.focus();}}};
+    host.onclick=event=>{
+      const profileLink=event.target.closest("[data-news-comment-user]");
+      if(profileLink){const userId=profileLink.dataset.newsCommentUser;if(userId){event.preventDefault();openUser(userId);return;}}
+      const likeButton=event.target.closest("[data-comment-like]");
+      if(likeButton){api("/api/news/"+encodeURIComponent(id)+"/comments/"+encodeURIComponent(likeButton.dataset.commentLike)+"/like",{method:"POST",body:JSON.stringify({})}).then(()=>openNewsComments(id)).catch(e=>toast(e.message));return;}
+      const replyButton=event.target.closest("[data-comment-reply]");
+      if(replyButton){
+        const form=mcGetById("commentForm"),input=mcGetById("commentText");
+        if(form&&input){
+          form.dataset.replyTo=replyButton.dataset.commentReply;
+          const target=(data.comments||[]).find(x=>String(x.id)===String(replyButton.dataset.commentReply));
+          input.placeholder="Replying to @"+(target?.username||target?.displayName||"member")+"…";
+          input.focus();
+        }
+      }
+    };
     mcGetById("closeNewsComments")?.addEventListener("click",()=>{host.classList.add("hidden");host.innerHTML="";});
-    const commentForm=mcGetById("commentForm");if(commentForm)commentForm.onsubmit=async e=>{
+    const commentForm=mcGetById("commentForm");
+    if(commentForm)commentForm.onsubmit=async e=>{
       e.preventDefault();
-      const input=mcGetById("commentText"),text=input?.value.trim(); if(!text)return;
-      const submit=e.submitter||mcGetById("commentForm").querySelector("button");if(submit){submit.disabled=true;submit.textContent="…";}
-      try{await api(`/api/news/${encodeURIComponent(id)}/comments`,{method:"POST",body:JSON.stringify({text,parentId:mcGetById("commentForm")?.dataset.replyTo||null})});input.value="";mcGetById("commentForm").dataset.replyTo="";input.placeholder="Write a comment…";const r=await api(`/api/news/${encodeURIComponent(id)}/comments`);mcGetById("commentsList").innerHTML=render(r.comments);host.querySelector(".news-count").textContent="💬 "+(r.comments||[]).length;await loadNews();}
-      catch(err){toast(err.message);}
+      const input=mcGetById("commentText"),text=input?.value.trim();if(!text)return;
+      const submit=e.submitter||commentForm.querySelector("button");
+      if(submit){submit.disabled=true;submit.textContent="…";}
+      try{
+        await api(`/api/news/${encodeURIComponent(id)}/comments`,{method:"POST",body:JSON.stringify({text,parentId:commentForm.dataset.replyTo||null})});
+        input.value="";commentForm.dataset.replyTo="";input.placeholder="Write a comment…";
+        const r=await api(`/api/news/${encodeURIComponent(id)}/comments`);
+        mcGetById("commentsList").innerHTML=render(r.comments);
+        host.querySelector(".news-count").textContent="💬 "+(r.comments||[]).length;
+        await loadNews();
+      }catch(err){toast(err.message);}
       finally{if(submit){submit.disabled=false;submit.textContent="➤";}}
     };
-  }catch(e){toast(e.message)}
+  }catch(e){toast(e.message);}
 }
 async function editNewsPost(id){
   const post=(await api('/api/news')).news.find(n=>String(n.id)===String(id));
