@@ -5721,7 +5721,7 @@ function launchArcadeGame(game){
   // choose a move that loses when a draw or win is available.
   const minimaxMemo=new Map();
   const minimax=(turn,depth)=>{
-   const w=winner();if(w)return w[0]==="O"?100-depth:depth-100;
+   const w=winner();if(w)return board[w[0]]==="O"?100-depth:depth-100;
    if(board.every(Boolean))return 0;
    const key=board.join("")+"|"+turn;
    if(minimaxMemo.has(key))return minimaxMemo.get(key);
