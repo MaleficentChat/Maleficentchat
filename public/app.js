@@ -7381,26 +7381,57 @@ async function jumpToDMMessage(id) {
 async function loadNews() {
   try {
     const data=await api("/api/news");
-    mcGetById("news").innerHTML=(data.news||[]).map(n=>{
+    const root=mcGetById("news");
+    if(!root)return;
+    root.innerHTML=(data.news||[]).map(n=>{
+      const body=String(n.body||"").trim();
+      const lines=body.split(/\n+/).map(part=>part.trim()).filter(Boolean);
+      const headline=String(n.headline||n.title||lines[0]||"Community announcement").trim();
+      const summary=String(n.summary||lines.slice(n.headline||n.title?0:1).join(" ")||body).trim();
+      const category=String(n.category||n.type||"COMMUNITY").replace(/[^a-z0-9 -]/gi,"").trim().toUpperCase()||"COMMUNITY";
       const comments=n.comments||[], likes=Array.isArray(n.likes)?n.likes.map(String):[];
       const liked=likes.includes(String(state.user?.id));
-      const authorButton=n.authorId? `<button type="button" class="news-author-link" data-news-author="${esc(n.authorId)}"><span class="news-author-avatar">${n.avatar?`<img src="${esc(n.avatar)}" alt="">`:'📰'}</span><span><b>${esc(n.author||'Maleficent Chat')}</b><small>${fmt(n.time)}</small></span></button>`:`<div class="news-author-link"><span class="news-author-avatar">${n.avatar?`<img src="${esc(n.avatar)}" alt="">`:'📰'}</span><span><b>${esc(n.author||'Maleficent Chat')}</b><small>${fmt(n.time)}</small></span></div>`;
-      return `<article class="card news-card news-card-premium" data-news-id="${esc(n.id)}">
-        <header class="news-card-top">${authorButton}<button class="social-more" data-news-more="${esc(n.id)}" aria-label="Post options">•••</button></header>
-        <div class="news-post-content"><div class="news-body">${esc(n.body||'')}</div></div>
-        ${n.attachment?.type?.startsWith('image/')?`<img class="news-attachment" src="${esc(n.attachment.url)}" alt="News photo" loading="lazy" data-mc-image-view tabindex="0" role="button" aria-label="Expand news photo">`:''}
-        <div class="news-actions news-actions-clean">${canFeature('news_react')?`<button class="news-like-button news-like-icon ${liked?'is-liked':''}" type="button" data-news-like="${esc(n.id)}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'}" title="${liked?'Unlike':'Like'}">♥</button>`:""}<button class="news-comments-action" type="button" data-news-comments="${esc(n.id)}">▢ <span>Comments</span></button></div>
-        <div class="social-post-options hidden" id="newsOptions-${esc(n.id)}"><button type="button" data-news-likes="${esc(n.id)}">♥ Likes</button>${String(n.authorId)===String(state.user?.id)?`<button type="button" data-news-edit="${esc(n.id)}">✎ Edit</button>`:""}${canFeature('delete_news')?`<button type="button" data-news-delete="${esc(n.id)}">⌫ Delete</button>`:""}${canFeature('news_report')?`<button type="button" data-news-report="${esc(n.id)}">⚑ Report</button>`:""}</div>
+      const authorButton=n.authorId
+        ? `<button type="button" class="news-author-link" data-news-author="${esc(n.authorId)}"><span class="news-author-avatar">${n.avatar?`<img src="${esc(n.avatar)}" alt="">`:'📰'}</span><span><b>${esc(n.author||'Maleficent Chat')}</b><small>${fmt(n.time)}</small></span></button>`
+        : `<div class="news-author-link"><span class="news-author-avatar">${n.avatar?`<img src="${esc(n.avatar)}" alt="">`:'📰'}</span><span><b>${esc(n.author||'Maleficent Chat')}</b><small>${fmt(n.time)}</small></span></div>`;
+      return `<article class="card news-card news-card-premium mc-news-preview" data-news-id="${esc(n.id)}">
+        <div class="mc-news-preview-meta"><span class="mc-news-category">${esc(category)}</span><time>${esc(fmt(n.time))}</time></div>
+        <h3 class="mc-news-headline">${esc(headline)}</h3>
+        <p class="mc-news-summary">${esc(summary)}</p>
+        <button type="button" class="mc-news-expand" data-news-expand="${esc(n.id)}" aria-expanded="false">View announcement <span aria-hidden="true">→</span></button>
+        <div class="mc-news-expanded hidden" id="mcNewsExpanded-${esc(n.id)}">
+          <div class="mc-news-expanded-body">${formatMentions(body)}</div>
+          ${n.attachment?.type?.startsWith('image/')?`<img class="news-attachment" src="${esc(n.attachment.url)}" alt="News photo" loading="lazy" data-mc-image-view tabindex="0" role="button" aria-label="Expand news photo">`:''}
+          <div class="mc-news-expanded-footer">${authorButton}<button type="button" class="mc-news-collapse" data-news-collapse="${esc(n.id)}">Collapse ↑</button></div>
+          <div class="news-actions news-actions-clean">${canFeature('news_react')?`<button class="news-like-button news-like-icon ${liked?'is-liked':''}" type="button" data-news-like="${esc(n.id)}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'}" title="${liked?'Unlike':'Like'}">♥</button>`:''}<button class="news-comments-action" type="button" data-news-comments="${esc(n.id)}">▢ <span>Comments</span></button></div>
+          <div class="social-post-options hidden" id="newsOptions-${esc(n.id)}"><button type="button" data-news-likes="${esc(n.id)}">♥ Likes</button>${String(n.authorId)===String(state.user?.id)?`<button type="button" data-news-edit="${esc(n.id)}">✎ Edit</button>`:''}${canFeature('delete_news')?`<button type="button" data-news-delete="${esc(n.id)}">⌫ Delete</button>`:''}${canFeature('news_report')?`<button type="button" data-news-report="${esc(n.id)}">⚑ Report</button>`:''}</div>
+        </div>
       </article>`;
     }).join("")||`<div class="news-empty-state"><span>✦</span><b>Nothing new just yet</b><p>Community announcements will appear here.</p></div>`;
-    document.querySelectorAll('[data-news-more]').forEach(b=>b.onclick=()=>{mcGetById('newsOptions-'+b.dataset.newsMore)?.classList.toggle('hidden')});
-    document.querySelectorAll('[data-news-delete]').forEach(b=>b.onclick=()=>deleteNews(b.dataset.newsDelete));
-    document.querySelectorAll('[data-news-edit]').forEach(b=>b.onclick=()=>editNewsPost(b.dataset.newsEdit));
-    document.querySelectorAll('[data-news-report]').forEach(b=>b.onclick=async()=>{const id=b.dataset.newsReport;try{await api('/api/news/'+encodeURIComponent(id)+'/report',{method:'POST',body:JSON.stringify({reason:'Reported by community member'})});toast('Report submitted.')}catch(e){toast(e.message||'Reporting is unavailable for this post.')}});
-    document.querySelectorAll('[data-news-like]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/api/news/'+encodeURIComponent(b.dataset.newsLike)+'/like',{method:'POST',body:JSON.stringify({})});await loadNews()}catch(e){toast(e.message||'Could not like this post.')}finally{b.disabled=false}});
-    document.querySelectorAll('[data-news-likes]').forEach(b=>b.onclick=()=>openNewsLikes(b.dataset.newsLikes));
-    document.querySelectorAll('[data-news-comments]').forEach(b=>b.onclick=()=>openNewsComments(b.dataset.newsComments));
-    document.querySelectorAll('[data-news-author]').forEach(b=>b.onclick=()=>openUser(b.dataset.newsAuthor));
+    root.querySelectorAll('[data-news-expand]').forEach(button=>button.onclick=()=>{
+      const id=button.dataset.newsExpand;
+      const detail=mcGetById('mcNewsExpanded-'+id);
+      if(!detail)return;
+      detail.classList.remove('hidden');
+      button.classList.add('hidden');
+      button.setAttribute('aria-expanded','true');
+    });
+    root.querySelectorAll('[data-news-collapse]').forEach(button=>button.onclick=()=>{
+      const id=button.dataset.newsCollapse;
+      const detail=mcGetById('mcNewsExpanded-'+id);
+      const card=button.closest('.mc-news-preview');
+      const expand=card?.querySelector('[data-news-expand]');
+      detail?.classList.add('hidden');
+      if(expand){expand.classList.remove('hidden');expand.setAttribute('aria-expanded','false');}
+    });
+    root.querySelectorAll('[data-news-more]').forEach(b=>b.onclick=()=>{mcGetById('newsOptions-'+b.dataset.newsMore)?.classList.toggle('hidden')});
+    root.querySelectorAll('[data-news-delete]').forEach(b=>b.onclick=()=>deleteNews(b.dataset.newsDelete));
+    root.querySelectorAll('[data-news-edit]').forEach(b=>b.onclick=()=>editNewsPost(b.dataset.newsEdit));
+    root.querySelectorAll('[data-news-report]').forEach(b=>b.onclick=async()=>{const id=b.dataset.newsReport;try{await api('/api/news/'+encodeURIComponent(id)+'/report',{method:'POST',body:JSON.stringify({reason:'Reported by community member'})});toast('Report submitted.')}catch(e){toast(e.message||'Reporting is unavailable for this post.')}});
+    root.querySelectorAll('[data-news-like]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/api/news/'+encodeURIComponent(b.dataset.newsLike)+'/like',{method:'POST',body:JSON.stringify({})});await loadNews()}catch(e){toast(e.message||'Could not like this post.')}finally{b.disabled=false}});
+    root.querySelectorAll('[data-news-likes]').forEach(b=>b.onclick=()=>openNewsLikes(b.dataset.newsLikes));
+    root.querySelectorAll('[data-news-comments]').forEach(b=>b.onclick=()=>openNewsComments(b.dataset.newsComments));
+    root.querySelectorAll('[data-news-author]').forEach(b=>b.onclick=()=>openUser(b.dataset.newsAuthor));
   } catch (error) { toast(error.message); }
 }
 async function openNewsLikes(id){
